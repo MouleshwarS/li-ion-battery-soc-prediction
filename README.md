@@ -14,8 +14,6 @@ Designed **Vanilla RNN**, **LSTM**, and **GRU** models to predict the State of C
   - `x_scaler.joblib` — `MinMaxScaler` for 8 input features
   - `y_scaler.joblib` — `MinMaxScaler` for ΔSoC target
   - `ensemble_config.joblib` — Inverse-MSE ensemble weights & metadata
-  - `loss_curves_all_models.png` — Train vs. validation Huber loss curves
-  - `val_loss_comparison.png` — Validation loss comparison plot
 - **`train_test/`** *(Original Keras baseline notebooks)*
   - `GRU_SoC_Layers_Final.ipynb` — Optimal No. of Hidden Layer(s) for GRU
   - `GRU_SoC_Nodes_Final.ipynb` — Optimal No. of HL Nodes for GRU

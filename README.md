@@ -1,31 +1,43 @@
 # Lithium-Ion Battery SoC Prediction Using Deep Learning
-Designed Vanilla RNN, LSTM and GRU models to predict the state of charge of a lithium-ion battery used in an EV.
+
+Designed **Vanilla RNN**, **LSTM**, and **GRU** models to predict the State of Charge (SoC) of a lithium-ion battery in an electric vehicle—covering both the original **Keras baseline** and an updated **PyTorch pipeline** with physics-informed feature engineering, relative **ΔSoC** modeling, model ensembling, and an interactive **Gradio web app**.
 
 <details>
 <summary><b>Click to expand the repository structure</b></summary>
 
 <br>
 
-```text
-li-ion-battery-soc-prediction/
-├── train_test/
-│   ├── GRU_SoC_Layers_Final.ipynb      # Optimal No. of Hidden Layer(s) for GRU
-│   ├── GRU_SoC_Nodes_Final.ipynb       # Optimal No. of HL Nodes for GRU
-│   ├── LSTM_SoC_Layers_Final.ipynb     # Optimal No. of Hidden Layer(s) for LSTM
-│   ├── LSTM_SoC_Nodes_Final.ipynb      # Optimal No. of HL Nodes for LSTM
-│   ├── RNN_SoC_Layers_Final.ipynb      # Optimal No. of Hidden Layer(s) for RNN
-│   └── RNN_SoC_Nodes_Final.ipynb       # Optimal No. of HL Nodes for RNN
-├── EDA_CategoryA.ipynb                 # EDA for Category A Trips
-├── EDA_CategoryB.ipynb                 # EDA for Category B Trips
-└── README.md                           # Project Description
-```
+- **`saved_models/`**
+  - `best_rnn_soc.pth` — Trained PyTorch RNN weights
+  - `best_lstm_soc.pth` — Trained PyTorch LSTM weights
+  - `best_gru_soc.pth` — Trained PyTorch GRU weights
+  - `x_scaler.joblib` — `MinMaxScaler` for 8 input features
+  - `y_scaler.joblib` — `MinMaxScaler` for ΔSoC target
+  - `ensemble_config.joblib` — Inverse-MSE ensemble weights & metadata
+  - `loss_curves_all_models.png` — Train vs. validation Huber loss curves
+  - `val_loss_comparison.png` — Validation loss comparison plot
+- **`train_test/`** *(Original Keras baseline notebooks)*
+  - `GRU_SoC_Layers_Final.ipynb` — Optimal No. of Hidden Layer(s) for GRU
+  - `GRU_SoC_Nodes_Final.ipynb` — Optimal No. of HL Nodes for GRU
+  - `LSTM_SoC_Layers_Final.ipynb` — Optimal No. of Hidden Layer(s) for LSTM
+  - `LSTM_SoC_Nodes_Final.ipynb` — Optimal No. of HL Nodes for LSTM
+  - `RNN_SoC_Layers_Final.ipynb` — Optimal No. of Hidden Layer(s) for RNN
+  - `RNN_SoC_Nodes_Final.ipynb` — Optimal No. of HL Nodes for RNN
+- `EDA_AB.ipynb` — Combined EDA for Category A & B trips
+- `EDA_CategoryA.ipynb` — EDA for Category A trips (summer)
+- `EDA_CategoryB.ipynb` — EDA for Category B trips (winter)
+- `PyTorch_RNN_LSTM_GRU.ipynb` — 8-feature PyTorch ΔSoC training & ensembling
+- `app.py` — Interactive Gradio dashboard
+- `requirements.txt` — Python dependencies
+- `.gitignore` — Excludes `dataset/` and cache files
+- `README.md` — Project documentation
 
 </details>
 
 ## Dataset Description
-The dataset contains data for driving trips that have been made using a BMW i3 EV. It has been originally sourced from IEEE Dataport, but published in Kaggle.
-* Title: BATTERY AND HEATING DATA IN REAL DRIVING CYCLES
-* URL: https://www.kaggle.com/datasets/atechnohazard/battery-and-heating-data-in-real-driving-cycles
+The dataset contains real driving trip recordings from a BMW i3 EV, originally sourced from IEEE Dataport and published on Kaggle.
+
+[BATTERY AND HEATING DATA IN REAL DRIVING CYCLES (Kaggle)](https://www.kaggle.com/datasets/atechnohazard/battery-and-heating-data-in-real-driving-cycles)
 
 <table>
   <thead>
@@ -65,138 +77,41 @@ The dataset contains data for driving trips that have been made using a BMW i3 E
   </tbody>
 </table>
 
-### Training and Test Datasets
-The training dataset has combined data from both categories, sorted in decreasing order of battery SoC.
+## Keras Baseline (Original Implementation)
+The initial implementation used Keras `Sequential` models (`SimpleRNN`, `LSTM`, `GRU`, and `Dense` layers) trained on **3 raw input features** (`Battery Voltage`, `Battery Current`, and `Battery Temperature`) normalized to `[-1, 1]` with `MinMaxScaler`:
+- **Dataset split:** 35 trips (16 Category A, 19 Category B; 5,38,214 samples split 80/20 into train/validation) and 12 unseen test trips (6 per category)
+- **Activations:** `tanh` for hidden layers, `linear` for the output layer
+- **Optimization:** `MSE` loss, `SGD` optimizer (`lr = 0.025`), trained for `100` epochs with batch size `512`
+- **Model selection:** Layer count and node counts tuned per architecture via `train_test/` notebooks
 
-<table>
-  <thead>
-    <tr>
-      <th align="center" colspan="2">Generic Description of Training Dataset</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="center">Number of trips</td>
-      <td align="center"><code>35</code></td>
-    </tr>
-    <tr>
-      <td align="center">Number of trips in category A (summer)</td>
-      <td align="center"><code>16</code></td>
-    </tr>
-    <tr>
-      <td align="center">Number of trips in category B (winter)</td>
-      <td align="center"><code>19</code></td>
-    </tr>
-    <tr>
-      <td align="center">Total number of samples</td>
-      <td align="center"><code>5,38,214</code></td>
-    </tr>
-    <tr>
-      <td align="center">Number of samples in training subset</td>
-      <td align="center"><code>4,30,572</code> (80%)</td>
-    </tr>
-    <tr>
-      <td align="center">Number of samples in validation subset</td>
-      <td align="center"><code>1,07,642</code> (20%)</td>
-    </tr>
-    <tr>
-      <td align="center">Input features</td>
-      <td align="center"><code>3</code> (Battery Voltage, Battery Current,<br>Battery Temperature)</td>
-    </tr>
-    <tr>
-      <td align="center">Target variable</td>
-      <td align="center">Battery SoC</td>
-    </tr>
-  </tbody>
-</table>
+## PyTorch Pipeline (Updated Implementation)
+`PyTorch_RNN_LSTM_GRU.ipynb` upgrades the modeling workflow with sequence windowing, physics-informed feature engineering, relative **ΔSoC** estimation, and multi-model ensembling.
 
-<br>
+### Preprocessing & Physics-Informed Features
+- **Stratified trip-level split:** 35 trips split 80/20 by trip category (`TripA` / `TripB`), with sequences built strictly within trip boundaries to prevent cross-trip leakage
+- **Scaling:** `MinMaxScaler(feature_range=(-1, 1))` fit exclusively on training trips
+- **Lookback window:** `20` timesteps (`N_STEPS = 20`)
+- **8 Input Features:**
+  - Raw sensors: `Battery Voltage [V]`, `Battery Current [A]`, `Battery Temperature [C]`
+  - Derived physics-informed features: `Power [W]` (`V × I`), `dV` (voltage step difference), `dI` (current step difference), `V_roll_mean` (10-step rolling mean voltage), and `Cumulative_Ah` (`∫ I dt / 3600` computed per trip using `Time [s]` deltas)
+- **Target formulation:** Relative SoC drop **`ΔSoC = SoC(t) - SoC(0)`**, anchored back to the trip's starting `SoC(0)` at inference/evaluation to eliminate vertical bias on unseen trips
 
-On the other hand, the test dataset contains data for `12` unseen trips, `6` each from category A and B. To normalize the training, validation and test datasets, min-max normalization has been used, with a scaling range of `[-1, 1]`.
+### Architecture, Training & Ensembling
+- **Models:** 2-layer `RNN`, `LSTM`, and `GRU` (`hidden_size = 64`, `dropout = 0.2`) followed by a linear regression head
+- **Training setup:** `HuberLoss(delta=1.0)`, `Adam` optimizer (`lr = 5e-4`, `weight_decay = 1e-4`), gradient clipping (`max_norm = 1.0`), `ReduceLROnPlateau` (`factor = 0.5`, `patience = 4`), and early stopping (`patience = 10`)
+- **Ensembles:** Combines all three trained models using both **Equal-Weight** and **Inverse-MSE Weighted** averaging (`saved_models/ensemble_config.joblib`)
 
-## Vanilla RNN
-The SimpleRNN and Dense layers of the Sequential module of the Keras library in Python were used to implement the Vanilla RNN.
-* The activation functions used are as follows:
-  * **Tanh or hyperbolic tangent** function for the **hidden layer(s)**
-  * **Linear function** for the **output layer**
-* **Mean squared error (MSE)** was used as the loss function as well as a performance metric
-* Along with MSE, **R-squared (R2)** score was used as a performance metric
-* **Stochastic gradient descent (SGD)** with **`0.025`** as the learning rate, was used as the optimizer
+## Interactive Gradio Web App
+`app.py` serves all three PyTorch models and both ensembles in a browser dashboard with two tabs:
+- **Single-Point Prediction:** Estimates SoC from a single `(V, I, T)` reading and a user-specified starting `SoC(0)` using a steady-state approximation (`dV = 0`, `dI = 0`, `Cumulative_Ah = 0`), displaying a side-by-side comparison across all five model options.
+- **Trip CSV Evaluation:** Accepts any uploaded trip `.csv` file, computes all 8 physics-informed features, anchors predictions to `SoC(0)`, and includes an optional causal **EMA Smoothing Span** slider (`0–200`) to reduce high-frequency jitter. Outputs include:
+  - Performance metrics table (`MSE`, `RMSE`, `MAE`, `R²`)
+  - Actual vs. Predicted SoC curve
+  - Residual error plot over time
+  - Actual vs. Predicted parity scatter plot
+  - Model RMSE & MAE comparison bar chart
 
-The optimal configuration for the Vanilla RNN model was determined using a trial and error approach, in which different configurations were trained for `100` epochs with `512` samples per batch, and their performance metrics were analysed. The configuration with the least possible MSE as well as highest possible R2 score was chosen as the optimal one.
-
-## LSTM
-The LSTM and Dense layers of the Sequential module of the Keras library in Python were used to implement the long short-term memory network. The activation functions, loss function, optimizer, learning rate and the performance metrics used are similar to the Vanilla RNN implementation, with the optimal configuration for the LSTM model also being determined in a similar fashion.
-
-## GRU
-The GRU and Dense layers of the Sequential module of the Keras library in Python were used to implement the gated recurrent unit network. The activation functions, loss function, optimizer, learning rate and the performance metrics used are similar to the Vanilla RNN implementation, with the optimal configuration for the GRU model also being determined in a similar fashion.
-
-## Model Testing/Validation
-The performance of the three optimal models was compared using the test datasets, as well as the remaining datasets that were not used for either training, validation or testing.
-
-* Results for the Test Datasets
-<table>
-  <thead>
-    <tr>
-      <th align="center">Model</th>
-      <th align="center">Number of Parameters</th>
-      <th align="center">Overall Average MSE (in %)</th>
-      <th align="center">Overall Average R2 Score (in %)</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="center">Vanilla RNN</td>
-      <td align="center"><code>67,075</code></td>
-      <td align="center"><code>0.0587</code></td>
-      <td align="center"><code>99.9971</code></td>
-    </tr>
-    <tr>
-      <td align="center">LSTM</td>
-      <td align="center"><code>2,67,523</code></td>
-      <td align="center"><code>0.0524</code></td>
-      <td align="center"><code>99.9958</code></td>
-    </tr>
-    <tr>
-      <td align="center">GRU</td>
-      <td align="center"><code>2,01,475</code></td>
-      <td align="center"><code>0.0136</code></td>
-      <td align="center"><code>99.9992</code></td>
-    </tr>
-  </tbody>
-</table>
-
-* Results for the Miscellaneous Test Datasets
-<table>
-  <thead>
-    <tr>
-      <th align="center">Model</th>
-      <th align="center">Number of Parameters</th>
-      <th align="center">Overall Average MSE (in %)</th>
-      <th align="center">Overall Average R2 Score (in %)</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="center">Vanilla RNN</td>
-      <td align="center"><code>67,075</code></td>
-      <td align="center"><code>0.1622</code></td>
-      <td align="center"><code>99.9966</code></td>
-    </tr>
-    <tr>
-      <td align="center">LSTM</td>
-      <td align="center"><code>2,67,523</code></td>
-      <td align="center"><code>0.1707</code></td>
-      <td align="center"><code>99.9961</code></td>
-    </tr>
-    <tr>
-      <td align="center">GRU</td>
-      <td align="center"><code>2,01,475</code></td>
-      <td align="center"><code>0.0418</code></td>
-      <td align="center"><code>99.9991</code></td>
-    </tr>
-  </tbody>
-</table>
-
-## Conclusion
-The GRU model achieved the lowest MSE and highest R2 score of all the models tested and hence, it proved to be quite capable of accurately estimating the SoC of a battery operating under different conditions.
+### Running the App Locally
+```bash
+pip install -r requirements.txt
+python app.py

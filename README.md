@@ -21,13 +21,11 @@ Designed **Vanilla RNN**, **LSTM**, and **GRU** models to predict the State of C
   - `LSTM_SoC_Nodes_Final.ipynb` — Optimal No. of HL Nodes for LSTM
   - `RNN_SoC_Layers_Final.ipynb` — Optimal No. of Hidden Layer(s) for RNN
   - `RNN_SoC_Nodes_Final.ipynb` — Optimal No. of HL Nodes for RNN
-- `EDA_AB.ipynb` — Combined EDA for Category A & B trips
 - `EDA_CategoryA.ipynb` — EDA for Category A trips (summer)
 - `EDA_CategoryB.ipynb` — EDA for Category B trips (winter)
 - `PyTorch_RNN_LSTM_GRU.ipynb` — 8-feature PyTorch ΔSoC training & ensembling
 - `app.py` — Interactive Gradio dashboard
 - `requirements.txt` — Python dependencies
-- `.gitignore` — Excludes `dataset/` and cache files
 - `README.md` — Project documentation
 
 </details>

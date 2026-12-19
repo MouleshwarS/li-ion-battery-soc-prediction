@@ -1,0 +1,7 @@
+torch
+gradio
+numpy
+pandas
+matplotlib
+scikit-learn
+joblib
